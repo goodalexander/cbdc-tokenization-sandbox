@@ -1,6 +1,15 @@
 import { Request, Response } from 'express';
 
-import { buildProblem, computeMd5, okResponse, withMd5 } from '../src/http';
+import { RpcUnavailableError } from '../src/chain';
+import {
+  buildProblem,
+  computeMd5,
+  HttpError,
+  okResponse,
+  problemErrorMiddleware,
+  RPC_UNAVAILABLE_DETAIL,
+  withMd5,
+} from '../src/http';
 
 function mockRes() {
   const headers: Record<string, string> = {};
@@ -128,5 +137,67 @@ describe('buildProblem', () => {
     });
     expect(p.detail).toBe('Invalid body');
     expect(p.errors).toEqual([{ field: 'isin', message: 'required' }]);
+  });
+});
+
+describe('problemErrorMiddleware', () => {
+  it('maps RpcUnavailableError to a distinguishable 503', () => {
+    const req = mockReq({ originalUrl: '/v1/bonds' });
+    const res = mockRes();
+
+    problemErrorMiddleware(
+      new RpcUnavailableError('RPC unavailable: request timeout (code=TIMEOUT)', 'http://besu'),
+      req,
+      res,
+      jest.fn(),
+    );
+
+    expect(res.status).toHaveBeenCalledWith(503);
+    expect(res.json).toHaveBeenCalledWith({
+      type: 'about:blank',
+      title: 'Service Unavailable',
+      status: 503,
+      detail: RPC_UNAVAILABLE_DETAIL,
+      instance: '/v1/bonds',
+      errors: null,
+    });
+  });
+
+  it('maps raw ethers network errors to 503', () => {
+    const req = mockReq({ originalUrl: '/v1/central-bank' });
+    const res = mockRes();
+    const err = Object.assign(new Error('could not coalesce error'), {
+      code: 'UNKNOWN_ERROR',
+      error: { message: 'connect ECONNREFUSED 127.0.0.1:8545' },
+    });
+
+    problemErrorMiddleware(err, req, res, jest.fn());
+
+    expect(res.status).toHaveBeenCalledWith(503);
+    expect(res.json).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: 'Service Unavailable',
+        status: 503,
+        detail: RPC_UNAVAILABLE_DETAIL,
+      }),
+    );
+  });
+
+  it('preserves decoded contract-domain errors', () => {
+    const req = mockReq({ originalUrl: '/v1/auctions/0xabc' });
+    const res = mockRes();
+    const err = new HttpError(409, 'Conflict', { detail: 'cannot close auction: InBidPhase' });
+
+    problemErrorMiddleware(err, req, res, jest.fn());
+
+    expect(res.status).toHaveBeenCalledWith(409);
+    expect(res.json).toHaveBeenCalledWith({
+      type: 'about:blank',
+      title: 'Conflict',
+      status: 409,
+      detail: 'cannot close auction: InBidPhase',
+      instance: '/v1/auctions/0xabc',
+      errors: null,
+    });
   });
 });

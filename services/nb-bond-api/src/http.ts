@@ -122,6 +122,56 @@ export const conflict = (detail?: string) => new HttpError(409, 'Conflict', { de
 export const internalError = (detail?: string) =>
   new HttpError(500, 'Internal Server Error', { detail });
 
+export const RPC_UNAVAILABLE_DETAIL =
+  'RPC unavailable - wait for the Besu pod to become ready, then retry';
+
+const RPC_UNAVAILABLE_CODES = new Set([
+  'RPC_UNAVAILABLE',
+  'EAI_AGAIN',
+  'ECONNREFUSED',
+  'ECONNRESET',
+  'ETIMEDOUT',
+  'TIMEOUT',
+]);
+
+const RPC_UNAVAILABLE_PATTERNS = [
+  /\bgetaddrinfo\s+EAI_AGAIN\b/i,
+  /\bEAI_AGAIN\b/i,
+  /\bECONNREFUSED\b/i,
+  /\bECONNRESET\b/i,
+  /\bETIMEDOUT\b/i,
+  /\brequest timeout\b/i,
+  /\bRPC unavailable\b/i,
+];
+
+function collectErrorSignals(value: unknown, seen = new WeakSet<object>()): string[] {
+  if (typeof value === 'string') return [value];
+  if (!value || typeof value !== 'object') return [];
+  if (seen.has(value)) return [];
+  seen.add(value);
+
+  const record = value as Record<string, unknown>;
+  const signals: string[] = [];
+  for (const key of ['name', 'code', 'message', 'shortMessage', 'reason']) {
+    const signal = record[key];
+    if (typeof signal === 'string') signals.push(signal);
+  }
+  for (const key of ['cause', 'error', 'info']) {
+    signals.push(...collectErrorSignals(record[key], seen));
+  }
+  return signals;
+}
+
+export function isRpcUnavailableError(err: unknown): boolean {
+  const signals = collectErrorSignals(err);
+  return signals.some(
+    (signal) =>
+      signal === 'RpcUnavailableError' ||
+      RPC_UNAVAILABLE_CODES.has(signal) ||
+      RPC_UNAVAILABLE_PATTERNS.some((pattern) => pattern.test(signal)),
+  );
+}
+
 /** Express error middleware: maps thrown errors → ProblemDetails. */
 export function problemErrorMiddleware(
   err: unknown,
@@ -133,6 +183,12 @@ export function problemErrorMiddleware(
     res
       .status(err.status)
       .json(buildProblem(req, err.status, err.title, { detail: err.detail, errors: err.errors }));
+    return;
+  }
+  if (isRpcUnavailableError(err)) {
+    res
+      .status(503)
+      .json(buildProblem(req, 503, 'Service Unavailable', { detail: RPC_UNAVAILABLE_DETAIL }));
     return;
   }
   const message = err instanceof Error ? err.message : String(err);
