@@ -180,8 +180,13 @@ Operational caveat:
 
 - because bid unsealing is off-chain, the sealing private key must be treated
   as a secret
-- if the service generates a new key on every boot, auctions cannot span
-  restarts unless bidders used the current key
+- when `AUCTION_OWNER_SEAL_PK` is omitted, the service loads or creates the
+  sealing key at `AUCTION_OWNER_SEAL_KEY_PATH` (default:
+  `data/auction-sealing-key.json`, mode `0600`) so auctions can span service
+  restarts
+- rotating the sealing key before an auction is closed and finalised makes bids
+  encrypted to the old public key undecryptable unless the old private key is
+  retained for that auction
 
 ### Blockscout (`services/blockscout`)
 

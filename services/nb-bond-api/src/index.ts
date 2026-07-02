@@ -123,7 +123,10 @@ import {
 } from './banking-tbd';
 import { listRegisteredContracts } from './registry';
 
-const sealingKeys: SealingKeypair = initSealingKeypair(envVariables.AUCTION_OWNER_SEAL_PK);
+const sealingKeys: SealingKeypair = initSealingKeypair(
+  envVariables.AUCTION_OWNER_SEAL_PK,
+  envVariables.AUCTION_OWNER_SEAL_KEY_PATH,
+);
 
 const corsAllowedOrigins = envVariables.CORS_ALLOWED_ORIGINS.split(',')
   .map((s) => s.trim())

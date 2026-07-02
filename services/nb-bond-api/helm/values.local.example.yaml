@@ -21,10 +21,12 @@ podSecurityContext:
 
 # /app/data holds the SQLite DB: the chain-projection tables (auctions,
 # balances, bond_events, ...) which the ingestion loop can rebuild from
-# chain on its own, AND the bidders system-of-record (impersonation
-# keypairs that cannot be recovered from chain). Without persistence,
-# every pod restart wipes the bidder roster — the seed fixture then
-# repopulates the canonical set, but any operator-added bidders are gone.
+# chain on its own; the bidders system-of-record (impersonation keypairs
+# that cannot be recovered from chain); and the generated auction sealing key
+# when AUCTION_OWNER_SEAL_PK is omitted. Without persistence, every pod restart
+# wipes the bidder roster and any generated sealing key — the seed fixture then
+# repopulates the canonical bidders, but operator-added bidders are gone and
+# active auctions sealed to the old generated key cannot be unsealed.
 # In the local Kind sandbox the default storageClass `standard` is the
 # local-path-provisioner that ships with Kind; the data survives helm
 # upgrades + pod restarts and goes away on `kind delete cluster`.
@@ -66,6 +68,9 @@ livenessProbe:
 env:
   RPC_URL: http://besu.besu:8545
   BOND_MANAGER_CONTRACT_NAME: "Bond Manager"
+  # Used when AUCTION_OWNER_SEAL_PK is omitted. WORKDIR-relative, so this lands
+  # under /app/data on the PVC-backed runtime state volume.
+  AUCTION_OWNER_SEAL_KEY_PATH: "data/auction-sealing-key.json"
   # Registry name for the WNOK contract, used by the Central Bank endpoints
   # (/v1/central-bank/*). Matches WNOK_CONTRACT_NAME in contracts/.env.
   WNOK_CONTRACT_NAME: "Wholesale NOK"

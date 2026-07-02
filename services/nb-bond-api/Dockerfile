@@ -9,8 +9,9 @@
 # then `npm prune --omit=dev` strips devDeps out of node_modules.
 #
 # Stage 2 (runtime): copies the pruned node_modules + built dist + package
-# manifests into a clean Node image. Writable runtime data (the SQLite
-# ingestion DB) lives under /app/data, mounted as an emptyDir by the chart.
+# manifests into a clean Node image. Writable runtime state (the SQLite
+# ingestion DB and generated sealing key) lives under /app/data, mounted by
+# the chart.
 #
 # Stage bases come from common/node-version.env + common/images.yaml and
 # are pre-pulled by `./infra/infra.sh registry-sync` so an offline build
@@ -51,10 +52,11 @@ COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/services/nb-bond-api/package.json services/nb-bond-api/package.json
 COPY --from=builder /app/services/nb-bond-api/dist services/nb-bond-api/dist
 
-# /app/data is the SQLite ingestion DB path (DB_PATH defaults to
-# data/ingestion.sqlite, resolved relative to WORKDIR). The chart mounts
-# an emptyDir over it so the dir is writable at runtime; pod-level
-# fsGroup makes it group-writable for the runtime uid.
+# /app/data is the runtime state path. DB_PATH defaults to
+# data/ingestion.sqlite and AUCTION_OWNER_SEAL_KEY_PATH defaults to
+# data/auction-sealing-key.json, both resolved relative to WORKDIR. The chart
+# mounts this path so it is writable at runtime; pod-level fsGroup makes it
+# group-writable for the runtime uid.
 RUN mkdir -p /app/data \
     && chown -R node:node /app
 
@@ -66,12 +68,11 @@ USER 1000:1000
 # WORKDIR stays at /app (not the workspace dir). The default DB_PATH is
 # `data/ingestion.sqlite`, resolved via path.resolve from process.cwd(),
 # so it lands at /app/data/ingestion.sqlite — which is where the chart
-# mounts the writable emptyDir.
+# mounts writable runtime state.
 
 EXPOSE 8080
 # The read-side DB connection is opened in readonly mode at module load,
 # which will fail with SQLITE_CANTOPEN if the file doesn't exist yet. The
-# chart mounts an emptyDir at /app/data; touch the DB before handing off
-# to node so the readonly open succeeds. The ingestion writer creates the
-# schema.
+# chart mounts runtime state at /app/data; touch the DB before handing off to
+# node so the readonly open succeeds. The ingestion writer creates the schema.
 CMD ["sh", "-c", "mkdir -p /app/data && touch /app/data/ingestion.sqlite && exec node /app/services/nb-bond-api/dist/index.js"]

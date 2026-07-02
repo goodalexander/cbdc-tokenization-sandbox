@@ -45,10 +45,10 @@ spec:
                 name: nb-bond-api
                 optional: true
           volumeMounts:
-            # The image bakes /app/{dist,node_modules,package.json}. The only
-            # writable runtime path is the SQLite ingestion DB under /app/data.
+            # The image bakes /app/{dist,node_modules,package.json}. Runtime
+            # state (SQLite DB and generated sealing key) lives under /app/data.
             # When persistence.enabled (default for sandbox), this is backed by
-            # a PVC so the bidders system-of-record survives pod restarts.
+            # a PVC so non-chain-recoverable state survives pod restarts.
             # Otherwise an emptyDir fallback keeps the chart deployable in
             # environments without a storage class.
             - name: nb-bond-api-data

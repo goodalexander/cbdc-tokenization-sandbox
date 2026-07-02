@@ -72,9 +72,11 @@ local Kind registry at `localhost:5001/nb-bond-api:<hash>`, and the Helm
 chart is installed with `--set image=<that tag>`. Re-runs skip the build
 when the content hash matches an existing registry tag.
 
-The pod mounts an `emptyDir` at `/app/data` for the SQLite ingestion DB; no
-host source mount is required and the chart no longer runs `npm ci` /
-`npm run build` at container start.
+The pod mounts `/app/data` for runtime state: the SQLite ingestion DB and the
+persisted auction sealing key when `AUCTION_OWNER_SEAL_PK` is omitted. With the
+default chart values this path is PVC-backed, so bidder state and the generated
+sealing key survive pod restarts. No host source mount is required and the chart
+no longer runs `npm ci` / `npm run build` at container start.
 
 ## Env
 
@@ -84,8 +86,14 @@ host source mount is required and the chart no longer runs `npm ci` /
 - `WNOK_CONTRACT_NAME` – registry key for the WNOK contract (default: "Wholesale NOK")
   Used by the Central Bank endpoints; matches `WNOK_CONTRACT_NAME` in `contracts/.env`.
 - `BOND_ADMIN_PK` – hex key with `BOND_ADMIN_ROLE`
-- `AUCTION_OWNER_SEAL_PK` – optional; generated on boot if omitted
-  The local sandbox generator sets this to a stable fixture value in the Helm secret.
+- `AUCTION_OWNER_SEAL_PK` – optional explicit sealing private key. When set, it
+  overrides file persistence. The local sandbox generator sets this to a stable
+  fixture value in the Helm secret.
+- `AUCTION_OWNER_SEAL_KEY_PATH` – path used when `AUCTION_OWNER_SEAL_PK` is
+  omitted (default: `data/auction-sealing-key.json`). The service loads the
+  key if the file exists, otherwise creates one with mode `0600`. Rotating this
+  key makes existing sealed bids undecryptable unless the old private key is
+  retained until every auction that used it is closed and finalised.
 - `CENTRAL_BANK_PK` – optional; Central Bank operator key that must hold
   `MINTER_ROLE`, `BURNER_ROLE`, and `ALLOWLIST_ADMIN_ROLE` on WNOK. The local fixture
   maps this to `PK_NORGES_BANK`. When unset, every `/v1/central-bank/*` endpoint

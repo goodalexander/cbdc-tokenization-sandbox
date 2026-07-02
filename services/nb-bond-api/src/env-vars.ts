@@ -12,6 +12,7 @@ const envSchema = z.object({
     .string()
     .optional()
     .transform((v) => (v && v.trim().length > 0 ? v : undefined)),
+  AUCTION_OWNER_SEAL_KEY_PATH: z.string().min(1).default('data/auction-sealing-key.json'),
   // Central Bank private key — must hold MINTER/BURNER/ALLOWLIST_ADMIN roles on WNOK.
   // Sandbox-only: maps to the `PK_NORGES_BANK` fixture via the local sandbox
   // helm values. When unset, the Central Bank endpoints respond 503.

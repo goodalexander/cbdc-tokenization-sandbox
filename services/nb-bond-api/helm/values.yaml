@@ -3,9 +3,11 @@
 # sandbox-safe default live here; secrets and per-deployment fixtures
 # stay in values.local.yaml.
 
-# Persistent volume for /app/data (SQLite DB). Enabled by default because
-# the bidders system-of-record cannot be recovered from chain — without
-# persistence, every pod restart wipes the bidder roster. See
+# Persistent volume for /app/data (SQLite DB and generated sealing key).
+# Enabled by default because the bidders system-of-record cannot be recovered
+# from chain, and a generated sealing key must survive restarts while auctions
+# that used it are still active. Without persistence, every pod restart wipes
+# the bidder roster and any generated sealing key. See
 # services/nb-bond-api/helm/values.local.example.yaml for the full
 # rationale.
 #
