@@ -47,6 +47,7 @@ contract WnokSetupScript is RegistryScript {
         wnok.add(tbdDnbAddr); //add DNB TBD contract to Wnok Allowlist
         wnok.add(nordeaAddr); //add Nordea Bank to Wnok Allowlist
         wnok.add(dnbAddr); //add DNB Bank to Wnok Allowlist
+        wnok.add(owner); // add Norges Bank operator to Wnok Allowlist
         wnok.add(govReserveAddr); // add Gov Reserve to Wnok Allowlist
         wnok.grantRole(Roles.TRANSFER_FROM_ROLE, tbdNordeaAddr); // grant TRANSFER_FROM_ROLE to Nordea TBD contract
         wnok.grantRole(Roles.TRANSFER_FROM_ROLE, tbdDnbAddr); // grant TRANSFER_FROM_ROLE to DNB TBD contract
