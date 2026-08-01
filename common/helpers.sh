@@ -1653,6 +1653,9 @@ function deployContracts() {
     echo "setting up Bond contracts..."
     REGISTRY_ADDR="$registry_contract_address" $CONTRACTS_DIR/deploy.sh $network $CONTRACTS_DIR/script/norges-bank/11_BondSetup.s.sol:BondSetupScript $verify_contracts
 
+    echo "deploying controlled pNOK WNOK bridge..."
+    REGISTRY_ADDR="$registry_contract_address" $CONTRACTS_DIR/deploy.sh $network $CONTRACTS_DIR/script/norges-bank/12_PnokBridge.s.sol:PnokBridgeScript $verify_contracts
+
     genesis_hash=$(getChainGenesisHash "$network")
     if [ -z "$genesis_hash" ]; then
         echo "❌ Could not read the genesis hash after contract deployment."

@@ -49,6 +49,12 @@ function resolveContractIdentifier() {
         Wnok)
             echo "src/norges-bank/Wnok.sol:Wnok"
             ;;
+        ControlledPnokReleaseVerifierV1)
+            echo "src/norges-bank/ControlledPnokReleaseVerifierV1.sol:ControlledPnokReleaseVerifierV1"
+            ;;
+        WnokBridgeVaultV1)
+            echo "src/norges-bank/WnokBridgeVaultV1.sol:WnokBridgeVaultV1"
+            ;;
         Tbd)
             echo "src/private-bank/Tbd.sol:Tbd"
             ;;
